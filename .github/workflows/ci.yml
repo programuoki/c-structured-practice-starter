@@ -1,0 +1,60 @@
+# Runs on every push and on every milestone tag (m1 ... m6): builds the game
+# with -Werror and AddressSanitizer + UndefinedBehaviorSanitizer, then runs
+# ctest: the checks in checks/ and, from M6, your tests in tests/.
+# A green run on the tagged commit is part of handing a milestone in.
+# What happened is in the run's Summary (the page of this run, at the top).
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["m*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Build, tests, sanitizers
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure (gcc, ASan + UBSan)
+        id: configure
+        continue-on-error: true
+        shell: bash
+        run: cmake --preset ci 2>&1 | tee "$RUNNER_TEMP/configure.log"
+
+      # -Werror: a warning is an error. -k: builds everything it can.
+      - name: Build
+        id: build
+        if: steps.configure.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: cmake --build --preset ci 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Tests (ctest)
+        id: tests
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: ctest --preset ci 2>&1 | tee "$RUNNER_TEMP/ctest.log"
+
+      - name: Summary
+        if: always()
+        shell: bash
+        env:
+          CONFIGURE: ${{ steps.configure.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          LOGS: ${{ runner.temp }}
+        run: bash .github/summary.sh
+
+      - name: Result
+        if: steps.tests.outcome != 'success'
+        run: |
+          echo "::error::Something failed: the run's Summary says what and where."
+          exit 1

@@ -1,0 +1,5 @@
+# Text files are stored and checked out with \n, also on Windows.
+* text=auto eol=lf
+# The broken level files for the CI checks are kept byte for byte: one has
+# Windows line endings (\r\n) on purpose, another a NUL byte.
+checks/broken-levels/** -text

@@ -1,0 +1,7 @@
+build/
+cmake-build-*/
+.idea/
+*.exe
+*.o
+# The scores your game saves (M5): game data, not code.
+scores.txt
