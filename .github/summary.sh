@@ -26,7 +26,7 @@ sanitizer_lines() {
 
 tests_text="none failed"
 if [ -f "$ctest_log" ]; then
-    tests_text=$(grep -oE '[0-9]+% tests passed, [0-9]+ tests failed out of [0-9]+' "$ctest_log" | tail -n 1)
+    tests_text=$(grep -oE '[0-9]+% tests passed(, [0-9]+ tests failed)? out of [0-9]+' "$ctest_log" | tail -n 1)
 fi
 if [ -n "$(sanitizer_lines)" ]; then
     san="**reported a bug** (below)"
