@@ -2,7 +2,10 @@
 # summary.sh - the CI run's Summary: what passed, and for what failed, the
 # first lines that say why. Reads the logs of the CI steps (in $LOGS) and
 # their outcomes (CONFIGURE, BUILD, TESTS: success, failure or skipped).
-# Writes Markdown into $GITHUB_STEP_SUMMARY, or to the terminal.
+# Writes Markdown into $GITHUB_STEP_SUMMARY, or to the terminal. On GitHub it
+# also prints it into the log between "::group::programuoki summary" and
+# "::endgroup::": the teacher's page on programuoki.lt reads it from there
+# (GitHub's API doesn't return a run's Summary).
 
 out="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 logs="${LOGS:-.}"
@@ -36,6 +39,7 @@ else
     san="not run (an earlier step failed)"
 fi
 
+tmp=$(mktemp)
 all_ok=0
 [ "$TESTS" = "success" ] && all_ok=1
 
@@ -118,4 +122,17 @@ all_ok=0
         sanitizer_lines
         echo '```'
     fi
-} >> "$out"
+} > "$tmp"
+
+cat "$tmp" >> "$out"
+if [ "$GITHUB_ACTIONS" = "true" ]; then
+    # Lines of the summary come from the build and test output, so workflow
+    # commands are switched off while it is printed.
+    token="summary-$RANDOM$RANDOM$RANDOM"
+    echo "::group::programuoki summary"
+    echo "::stop-commands::$token"
+    cat "$tmp"
+    echo "::$token::"
+    echo "::endgroup::"
+fi
+rm -f "$tmp"
